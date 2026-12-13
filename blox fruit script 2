@@ -1,0 +1,363 @@
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+local Player = Players.LocalPlayer
+local PlayerGui = Player:WaitForChild("PlayerGui")
+
+local old = PlayerGui:FindFirstChild("SuperBlox")
+if old then old:Destroy() end
+
+local GUI = Instance.new("ScreenGui")
+GUI.Name = "SuperBlox"
+GUI.ResetOnSpawn = false
+GUI.Parent = PlayerGui
+
+local function new(class, props, parent)
+    local obj = Instance.new(class)
+    for k, v in pairs(props) do
+        obj[k] = v
+    end
+    obj.Parent = parent
+    return obj
+end
+
+local function corner(obj, radius)
+    new("UICorner", {CornerRadius = UDim.new(0, radius)}, obj)
+end
+
+local function stroke(obj, color)
+    new("UIStroke", {
+        Color = color or Color3.fromRGB(75, 85, 110),
+        Thickness = 1
+    }, obj)
+end
+
+local accent = Color3.fromRGB(120, 90, 255)
+local dark = Color3.fromRGB(18, 19, 29)
+local panel = Color3.fromRGB(27, 29, 43)
+local white = Color3.fromRGB(240, 240, 250)
+
+-- Nút nổi mở menu
+local Toggle = new("TextButton", {
+    Name = "OpenButton",
+    Size = UDim2.fromOffset(58, 58),
+    Position = UDim2.new(0, 25, 0.45, 0),
+    BackgroundColor3 = accent,
+    Text = "S",
+    TextColor3 = white,
+    TextSize = 27,
+    Font = Enum.Font.GothamBold,
+    AutoButtonColor = true
+}, GUI)
+corner(Toggle, 50)
+stroke(Toggle, Color3.fromRGB(180, 160, 255))
+
+-- Menu chính
+local Main = new("Frame", {
+    Name = "Main",
+    Size = UDim2.fromOffset(650, 430),
+    Position = UDim2.new(0.5, -325, 0.5, -215),
+    BackgroundColor3 = dark,
+    Visible = false
+}, GUI)
+corner(Main, 13)
+stroke(Main, accent)
+
+local Top = new("Frame", {
+    Size = UDim2.new(1, 0, 0, 55),
+    BackgroundColor3 = panel
+}, Main)
+corner(Top, 13)
+
+new("TextLabel", {
+    BackgroundTransparency = 1,
+    Position = UDim2.fromOffset(18, 0),
+    Size = UDim2.fromOffset(300, 55),
+    Text = "SUPER BLOX  |  DASHBOARD",
+    TextColor3 = white,
+    TextSize = 18,
+    Font = Enum.Font.GothamBold,
+    TextXAlignment = Enum.TextXAlignment.Left
+}, Top)
+
+local Close = new("TextButton", {
+    Size = UDim2.fromOffset(38, 34),
+    Position = UDim2.new(1, -48, 0, 10),
+    BackgroundColor3 = Color3.fromRGB(190, 60, 75),
+    Text = "×",
+    TextColor3 = white,
+    TextSize = 24,
+    Font = Enum.Font.GothamBold
+}, Top)
+corner(Close, 8)
+
+local Sidebar = new("Frame", {
+    Position = UDim2.fromOffset(12, 68),
+    Size = UDim2.new(0, 145, 1, -80),
+    BackgroundColor3 = panel
+}, Main)
+corner(Sidebar, 10)
+
+local Content = new("Frame", {
+    Position = UDim2.fromOffset(170, 68),
+    Size = UDim2.new(1, -182, 1, -80),
+    BackgroundColor3 = panel
+}, Main)
+corner(Content, 10)
+
+local PageTitle = new("TextLabel", {
+    Position = UDim2.fromOffset(16, 12),
+    Size = UDim2.new(1, -32, 0, 32),
+    BackgroundTransparency = 1,
+    Text = "Tổng quan",
+    TextColor3 = white,
+    TextSize = 19,
+    Font = Enum.Font.GothamBold,
+    TextXAlignment = Enum.TextXAlignment.Left
+}, Content)
+
+local PageBody = new("Frame", {
+    Position = UDim2.fromOffset(16, 55),
+    Size = UDim2.new(1, -32, 1, -70),
+    BackgroundTransparency = 1
+}, Content)
+
+local function clearPage()
+    for _, v in ipairs(PageBody:GetChildren()) do
+        v:Destroy()
+    end
+end
+
+local function label(text, y)
+    return new("TextLabel", {
+        Position = UDim2.fromOffset(5, y),
+        Size = UDim2.new(1, -10, 0, 30),
+        BackgroundTransparency = 1,
+        Text = text,
+        TextColor3 = white,
+        TextSize = 14,
+        Font = Enum.Font.Gotham,
+        TextXAlignment = Enum.TextXAlignment.Left
+    }, PageBody)
+end
+
+local function makeButton(text, y, callback)
+    local b = new("TextButton", {
+        Position = UDim2.fromOffset(5, y),
+        Size = UDim2.new(1, -10, 0, 38),
+        BackgroundColor3 = Color3.fromRGB(43, 45, 65),
+        Text = text,
+        TextColor3 = white,
+        TextSize = 14,
+        Font = Enum.Font.GothamSemibold
+    }, PageBody)
+    corner(b, 8)
+    b.MouseButton1Click:Connect(callback)
+    return b
+end
+
+local function makeSlider(title, y, minValue, maxValue, defaultValue, callback)
+    label(title .. ": " .. defaultValue, y)
+    local bar = new("TextButton", {
+        Position = UDim2.fromOffset(5, y + 32),
+        Size = UDim2.new(1, -10, 0, 10),
+        BackgroundColor3 = Color3.fromRGB(60, 62, 82),
+        Text = "",
+        AutoButtonColor = false
+    }, PageBody)
+    corner(bar, 8)
+
+    local fill = new("Frame", {
+        Size = UDim2.new((defaultValue-minValue)/(maxValue-minValue), 0, 1, 0),
+        BackgroundColor3 = accent
+    }, bar)
+    corner(fill, 8)
+
+    local dragging = false
+    local function update(x)
+        local percent = math.clamp(
+            (x - bar.AbsolutePosition.X) / bar.AbsoluteSize.X, 0, 1
+        )
+        local value = math.floor(minValue + percent * (maxValue-minValue))
+        fill.Size = UDim2.new(percent, 0, 1, 0)
+        bar.Parent:FindFirstChildOfClass("TextLabel").Text =
+            title .. ": " .. value
+        callback(value)
+    end
+
+    bar.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            update(input.Position.X)
+        end
+    end)
+
+    UIS.InputChanged:Connect(function(input)
+        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement
+        or input.UserInputType == Enum.UserInputType.Touch) then
+            update(input.Position.X)
+        end
+    end)
+
+    UIS.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = false
+        end
+    end)
+end
+
+local WalkSpeed = 16
+local JumpPower = 50
+
+local function applyMovement()
+    local char = Player.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    if hum then
+        hum.WalkSpeed = WalkSpeed
+        hum.UseJumpPower = true
+        hum.JumpPower = JumpPower
+    end
+end
+
+local pages = {
+    "Tổng quan",
+    "Chiến đấu",
+    "Di chuyển",
+    "ESP",
+    "Auto Farm",
+    "Sea",
+    "Raid",
+    "Race",
+    "Lever",
+    "Chest",
+    "Cài đặt"
+}
+
+local function showPage(name)
+    PageTitle.Text = name
+    clearPage()
+
+    if name == "Tổng quan" then
+        label("SUPER BLOX - phiên bản giao diện mới", 5)
+        label("Trạng thái: Đang hoạt động", 40)
+        label("Người chơi: " .. Player.Name, 75)
+        label("FPS: Đang đo...", 110).Name = "FPSLabel"
+
+    elseif name == "Di chuyển" then
+        makeSlider("WalkSpeed", 5, 1, 100, WalkSpeed, function(v)
+            WalkSpeed = v
+            applyMovement()
+        end)
+        makeSlider("JumpPower", 95, 1, 150, JumpPower, function(v)
+            JumpPower = v
+            applyMovement()
+        end)
+        makeButton("Đặt lại tốc độ", 185, function()
+            WalkSpeed = 16
+            JumpPower = 50
+            applyMovement()
+            showPage("Di chuyển")
+        end)
+
+    elseif name == "ESP" then
+        makeButton("Bật / tắt ESP người chơi", 5, function()
+            local enabled = not GUI:GetAttribute("ESPEnabled")
+            GUI:SetAttribute("ESPEnabled", enabled)
+
+            for _, p in ipairs(Players:GetPlayers()) do
+                if p ~= Player and p.Character then
+                    local h = p.Character:FindFirstChild("SuperBloxHighlight")
+                    if enabled and not h then
+                        h = Instance.new("Highlight")
+                        h.Name = "SuperBloxHighlight"
+                        h.FillColor = accent
+                        h.OutlineColor = white
+                        h.Parent = p.Character
+                    elseif not enabled and h then
+                        h:Destroy()
+                    end
+                end
+            end
+        end)
+
+    elseif name == "Chiến đấu" then
+        label("Khu vực cài đặt chiến đấu", 5)
+        label("M1: sử dụng đòn đánh trong game của bạn.", 40)
+
+    else
+        label("Khu vực " .. name, 5)
+        label("Chưa có chức năng tự động được triển khai.", 40)
+        label("Không có Auto Farm/Auto Raid cho game công cộng.", 75)
+    end
+end
+
+for i, name in ipairs(pages) do
+    local b = new("TextButton", {
+        Position = UDim2.fromOffset(8, 8 + (i-1)*34),
+        Size = UDim2.new(1, -16, 0, 29),
+        BackgroundColor3 = Color3.fromRGB(40, 42, 60),
+        Text = name,
+        TextColor3 = white,
+        TextSize = 12,
+        Font = Enum.Font.GothamSemibold
+    }, Sidebar)
+    corner(b, 6)
+    b.MouseButton1Click:Connect(function()
+        showPage(name)
+    end)
+end
+
+Toggle.MouseButton1Click:Connect(function()
+    Main.Visible = not Main.Visible
+end)
+
+Close.MouseButton1Click:Connect(function()
+    Main.Visible = false
+end)
+
+-- Kéo menu bằng thanh tiêu đề
+local dragging = false
+local dragStart, startPos
+
+Top.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+    or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = Main.Position
+    end
+end)
+
+UIS.InputChanged:Connect(function(input)
+    if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement
+    or input.UserInputType == Enum.UserInputType.Touch) then
+        local delta = input.Position - dragStart
+        Main.Position = UDim2.new(
+            startPos.X.Scale, startPos.X.Offset + delta.X,
+            startPos.Y.Scale, startPos.Y.Offset + delta.Y
+        )
+    end
+end)
+
+UIS.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+    or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = false
+    end
+end)
+
+RunService.RenderStepped:Connect(function(dt)
+    local fps = math.floor(1 / math.max(dt, 0.001))
+    local fpsLabel = PageBody:FindFirstChild("FPSLabel")
+    if fpsLabel then
+        fpsLabel.Text = "FPS: " .. fps
+    end
+end)
+
+Player.CharacterAdded:Connect(function()
+    task.wait(0.5)
+    applyMovement()
+end)
